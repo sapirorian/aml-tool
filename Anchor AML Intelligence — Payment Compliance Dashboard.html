@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<!-- saved from url=(0256)file:///C:/Users/User/AppData/Local/Packages/Claude_pzs8sxrjxfjjc/LocalCache/Roaming/Claude/local-agent-mode-sessions/37064d85-f2f5-4c62-bd4b-b7e123253ef5/f00df0a7-cd67-4f1e-af48-7ee1822a5cf9/local_02d37f28-73ec-4efe-8203-0ee5763d1d7d/outputs/aml-tool.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anchor AML Intelligence — Payment Compliance Dashboard</title>
+<style>
+  :root {
+    --navy: #1E2761;
+    --teal: #028090;
+    --mint: #02C39A;
+    --red: #E53E3E;
+    --orange: #DD6B20;
+    --yellow: #D69E2E;
+    --green: #2F855A;
+    --bg: #F7F9FC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #1A202C;
+    --muted: #718096;
+    --light: #EDF2F7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: #fff;
+    color: var(--navy); padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.08);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo svg { height: 32px; width: auto; }
+  .logo-divider { width: 1px; height: 24px; background: var(--border); margin: 0 8px; }
+  .logo-subtitle { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+  .header-right { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; color: var(--muted); }
+  .status-badge { background: rgba(2,195,154,0.12); border: 1px solid var(--mint); color: #016a52;
+    padding: 4px 12px; border-radius: 20px; font-weight: 600; font-size: 0.78rem; }
+
+  /* LAYOUT */
+  .app { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 64px); }
+
+  /* SIDEBAR */
+  aside { background: var(--card); border-right: 1px solid var(--border); padding: 1.5rem 0; display: flex; flex-direction: column; }
+  .sidebar-section { padding: 0 1rem 1rem; }
+  .sidebar-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); padding: 0 0.5rem 0.5rem; }
+  .stat-card {
+    background: var(--light); border-radius: 10px; padding: 0.9rem 1rem; margin-bottom: 0.6rem;
+    border-left: 3px solid var(--teal); cursor: default; transition: all 0.15s;
+  }
+  .stat-card.clickable { cursor: pointer; }
+  .stat-card.clickable:hover { transform: translateX(2px); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .stat-card.alert { border-left-color: var(--red); background: #FFF5F5; }
+  .stat-card.warn  { border-left-color: var(--orange); background: #FFFAF0; }
+  .stat-card.active-filter { box-shadow: 0 0 0 2px currentColor; }
+  .stat-card.alert.active-filter { box-shadow: 0 0 0 2px var(--red); }
+  .stat-card.warn.active-filter  { box-shadow: 0 0 0 2px var(--orange); }
+  .stat-num { font-size: 1.6rem; font-weight: 800; color: var(--navy); line-height: 1; }
+  .stat-card.alert .stat-num { color: var(--red); }
+  .stat-card.warn .stat-num  { color: var(--orange); }
+  .stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .stat-hint  { font-size: 0.65rem; color: var(--teal); margin-top: 3px; font-weight: 600; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 0.5rem 1rem 1rem; }
+  .filter-group { padding: 0 1rem; margin-bottom: 1rem; }
+  .filter-group label { font-size: 0.78rem; font-weight: 600; color: var(--navy); display: block; margin-bottom: 4px; }
+  .filter-group select, .filter-group input {
+    width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 0.82rem; background: white; color: var(--text);
+  }
+  .risk-legend { padding: 0 1.5rem; }
+  .risk-item { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* MAIN */
+  main { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; overflow-y: auto; }
+
+  /* ALERT BANNER */
+  .alert-banner {
+    background: linear-gradient(135deg, #FFF5F5, #FED7D7);
+    border: 1px solid #FC8181; border-radius: 10px;
+    padding: 0.9rem 1.2rem; display: flex; align-items: center; gap: 1rem;
+    animation: pulse-border 2s ease-in-out infinite;
+  }
+  @keyframes pulse-border { 0%,100%{border-color:#FC8181} 50%{border-color:#E53E3E} }
+  .alert-icon { font-size: 1.4rem; }
+  .alert-text strong { color: var(--red); font-size: 0.95rem; }
+  .alert-text p { font-size: 0.82rem; color: #742A2A; margin-top: 2px; }
+
+  /* SECTION TITLE */
+  .section-title { font-size: 1rem; font-weight: 700; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+
+  /* TABLE */
+  .table-wrapper { background: var(--card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+  .table-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+  .table-controls { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .btn { padding: 6px 14px; border-radius: 7px; border: none; cursor: pointer; font-size: 0.82rem; font-weight: 600; transition: all 0.15s; }
+  .btn-primary   { background: var(--teal); color: white; }
+  .btn-primary:hover { background: #016a78; }
+  .btn-secondary { background: var(--light); color: var(--navy); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger    { background: var(--red); color: white; }
+  .btn-danger:hover { background: #C53030; }
+  .btn-import    { background: #5A67D8; color: white; }
+  .btn-import:hover { background: #4C51BF; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: #F8FAFC; padding: 0.65rem 0.8rem; text-align: left;
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+    white-space: nowrap; user-select: none;
+  }
+  thead th.sortable { cursor: pointer; }
+  thead th.sortable:hover { color: var(--navy); background: #EDF2F7; }
+  thead th .sort-icon { margin-left: 4px; opacity: 0.4; font-size: 0.65rem; }
+  thead th.sort-asc .sort-icon::after  { content: ' ▲'; opacity: 1; }
+  thead th.sort-desc .sort-icon::after { content: ' ▼'; opacity: 1; }
+  thead th .col-filter { display: block; margin-top: 4px; }
+  thead th .col-filter input, thead th .col-filter select {
+    width: 100%; padding: 3px 6px; border: 1px solid var(--border); border-radius: 4px;
+    font-size: 0.72rem; font-weight: 400; text-transform: none; letter-spacing: 0;
+    color: var(--text); background: white; cursor: text;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; cursor: pointer; }
+  tbody tr:hover { background: #F8FAFC; }
+  tbody tr.selected { background: #EBF8FF; }
+  tbody tr:last-child { border-bottom: none; }
+  td { padding: 0.7rem 0.8rem; font-size: 0.84rem; }
+  .risk-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+  .risk-critical { background: #FFF5F5; color: var(--red);    border: 1px solid #FC8181; }
+  .risk-high     { background: #FFFAF0; color: var(--orange); border: 1px solid #F6AD55; }
+  .risk-medium   { background: #FFFFF0; color: var(--yellow); border: 1px solid #ECC94B; }
+  .risk-low      { background: #F0FFF4; color: var(--green);  border: 1px solid #68D391; }
+  .pattern-tag { display: inline-block; background: var(--light); color: var(--navy); padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; margin: 1px; }
+  .amount { font-weight: 700; font-family: 'Courier New', monospace; }
+  .amount.suspicious { color: var(--red); }
+
+  /* INVESTIGATION PANEL */
+  .investigation-panel { background: var(--card); border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,0.05); overflow: hidden; }
+  .panel-header { background: linear-gradient(135deg, var(--navy), #2d3a8c); color: white; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+  .panel-title { font-size: 0.95rem; font-weight: 700; }
+  .panel-body  { padding: 1.5rem; }
+  .panel-empty { padding: 3rem; text-align: center; color: var(--muted); font-size: 0.88rem; }
+  .panel-empty span { font-size: 2.5rem; display: block; margin-bottom: 0.5rem; }
+
+  /* AI ANALYSIS */
+  .ai-analysis { background: linear-gradient(135deg, #F0F9FF, #E0F2FE); border: 1px solid #BAE6FD; border-radius: 10px; padding: 1.2rem; margin-bottom: 1rem; position: relative; overflow: hidden; }
+  .ai-analysis::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--teal), var(--mint)); }
+  .ai-header { display: flex; align-items: center; gap: 8px; margin-bottom: 0.8rem; }
+  .ai-label  { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--teal); }
+  .ai-confidence { margin-left: auto; font-size: 0.75rem; font-weight: 700; }
+  .confidence-high { color: var(--red); }
+  .confidence-med  { color: var(--orange); }
+  .ai-text { font-size: 0.85rem; line-height: 1.6; color: #1E3A5F; }
+  .ai-indicators { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.8rem; }
+  .indicator { background: white; border: 1px solid #BAE6FD; border-radius: 6px; padding: 4px 10px; font-size: 0.72rem; font-weight: 600; color: var(--navy); }
+
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem; }
+  .detail-item { background: var(--light); border-radius: 8px; padding: 0.7rem 0.9rem; }
+  .detail-key  { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .detail-val  { font-size: 0.88rem; font-weight: 600; color: var(--navy); margin-top: 2px; }
+
+  .timeline { margin-bottom: 1rem; }
+  .timeline-title { font-size: 0.8rem; font-weight: 700; color: var(--navy); margin-bottom: 0.6rem; }
+  .timeline-item  { display: flex; gap: 10px; margin-bottom: 0.5rem; align-items: flex-start; }
+  .timeline-dot   { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); margin-top: 4px; flex-shrink: 0; }
+  .timeline-dot.alert { background: var(--red); }
+  .timeline-text  { font-size: 0.8rem; color: var(--text); }
+  .timeline-time  { font-size: 0.72rem; color: var(--muted); }
+
+  .sar-section { border-top: 1px solid var(--border); padding-top: 1rem; }
+  .sar-title   { font-size: 0.88rem; font-weight: 700; color: var(--navy); margin-bottom: 0.8rem; }
+  .sar-field   { margin-bottom: 0.8rem; }
+  .sar-field label { font-size: 0.75rem; font-weight: 700; color: var(--muted); display: block; margin-bottom: 3px; }
+  .sar-field textarea, .sar-field input, .sar-field select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px;
+    font-size: 0.83rem; color: var(--text); font-family: inherit; background: white; resize: vertical;
+  }
+  .sar-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 600; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: white; border-radius: 14px; width: 680px; max-width: 95vw; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); transform: translateY(20px); transition: transform 0.2s; }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-head { background: linear-gradient(135deg, #7B2D00, #C53030); color: white; padding: 1.2rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-radius: 14px 14px 0 0; }
+  .modal-head h2 { font-size: 1rem; font-weight: 700; }
+  .modal-close { background: none; border: none; color: white; font-size: 1.3rem; cursor: pointer; }
+  .modal-body  { padding: 1.5rem; }
+  .sar-doc { font-family: 'Courier New', monospace; font-size: 0.78rem; line-height: 1.7; background: #FAFAFA; border: 1px solid var(--border); border-radius: 8px; padding: 1.2rem; white-space: pre-wrap; }
+  .sar-stamp { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 1rem; padding: 0.8rem; background: #FFF5F5; border-radius: 8px; border: 2px dashed var(--red); font-size: 0.82rem; font-weight: 700; color: var(--red); }
+
+  .risk-meter { margin-bottom: 1rem; }
+  .risk-meter-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .risk-meter-title { font-size: 0.78rem; font-weight: 700; color: var(--navy); }
+  .risk-meter-val   { font-size: 0.78rem; font-weight: 800; }
+  .risk-bar  { height: 8px; background: var(--light); border-radius: 4px; overflow: hidden; }
+  .risk-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+  .ai-loading { display: flex; align-items: center; gap: 10px; padding: 1rem; color: var(--teal); font-size: 0.85rem; }
+  .spinner { width: 18px; height: 18px; border: 2px solid #BAE6FD; border-top-color: var(--teal); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .no-select { user-select: none; }
+
+  /* IMPORT */
+  #importFileInput { display: none; }
+  .import-toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--navy); color: white; padding: 0.8rem 1.2rem; border-radius: 10px; font-size: 0.85rem; font-weight: 600; z-index: 300; transform: translateY(100px); opacity: 0; transition: all 0.3s; }
+  .import-toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── PRESENTATION MODE ────────────────────────────────────────────────────── */
+  .pres-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(10, 15, 40, 0.97);
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .pres-overlay.open { opacity: 1; pointer-events: all; }
+
+  .pres-header {
+    background: linear-gradient(135deg, #1E2761, #2d3a8c);
+    padding: 0.9rem 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .pres-header-left { display: flex; align-items: center; gap: 1rem; }
+  .pres-mode-badge {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+    color: white; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; padding: 4px 12px; border-radius: 20px;
+  }
+  .pres-title { color: white; font-size: 1rem; font-weight: 700; }
+  .pres-close-btn {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    color: white; font-size: 0.82rem; font-weight: 600; padding: 6px 16px;
+    border-radius: 8px; cursor: pointer; transition: background 0.15s;
+  }
+  .pres-close-btn:hover { background: rgba(255,255,255,0.2); }
+
+  .pres-steps-bar {
+    display: flex; gap: 0; background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    overflow-x: auto; padding: 0 1rem;
+  }
+  .pres-step-tab {
+    flex: 1; min-width: 100px; padding: 0.65rem 0.5rem;
+    text-align: center; cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s; color: rgba(255,255,255,0.45);
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .pres-step-tab:hover { color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.04); }
+  .pres-step-tab.active { color: white; border-bottom-color: #818CF8; }
+  .pres-step-tab.done { color: #4ADE80; border-bottom-color: #4ADE80; }
+  .pres-step-num { font-size: 0.65rem; opacity: 0.6; display: block; margin-bottom: 2px; }
+
+  .pres-body {
+    flex: 1; display: grid; grid-template-columns: 380px 1fr;
+    overflow: hidden;
+  }
+
+  .pres-left {
+    border-right: 1px solid rgba(255,255,255,0.08);
+    overflow-y: auto; padding: 2rem;
+    display: flex; flex-direction: column; gap: 1.2rem;
+  }
+
+  .pres-step-header {
+    display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 0.5rem;
+  }
+  .pres-step-circle {
+    width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; font-weight: 900;
+  }
+  .pres-step-name { color: white; font-size: 1.3rem; font-weight: 800; line-height: 1.2; }
+  .pres-step-law  { color: rgba(255,255,255,0.45); font-size: 0.72rem; margin-top: 3px; font-style: italic; }
+  .pres-step-desc { color: rgba(255,255,255,0.82); font-size: 0.9rem; line-height: 1.65; }
+
+  .pres-action-box {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 1rem 1.2rem;
+  }
+  .pres-action-title { color: rgba(255,255,255,0.5); font-size: 0.68rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.6rem; }
+  .pres-action-item {
+    display: flex; align-items: flex-start; gap: 0.6rem;
+    color: rgba(255,255,255,0.8); font-size: 0.82rem; margin-bottom: 0.4rem; line-height: 1.4;
+  }
+  .pres-action-item::before { content: '→'; color: #818CF8; font-weight: 700; flex-shrink: 0; }
+
+  .pres-warning-box {
+    background: rgba(220,38,38,0.1); border: 1px solid rgba(220,38,38,0.35);
+    border-radius: 8px; padding: 0.8rem 1rem;
+    color: #FCA5A5; font-size: 0.8rem; line-height: 1.5;
+  }
+  .pres-warning-box strong { color: #F87171; }
+
+  .pres-right {
+    overflow-y: auto; background: #F7F9FC; position: relative;
+  }
+  .pres-right-inner { padding: 1.5rem; }
+
+  .pres-highlight-ring {
+    position: absolute; border: 3px solid #818CF8;
+    border-radius: 12px; pointer-events: none;
+    box-shadow: 0 0 0 4px rgba(129,140,248,0.2);
+    transition: all 0.4s ease; z-index: 10;
+    animation: ring-pulse 2s ease-in-out infinite;
+  }
+  @keyframes ring-pulse {
+    0%,100% { box-shadow: 0 0 0 4px rgba(129,140,248,0.2); }
+    50%      { box-shadow: 0 0 0 8px rgba(129,140,248,0.05); }
+  }
+
+  .pres-footer {
+    background: rgba(255,255,255,0.04); border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 0.9rem 2rem; display: flex; align-items: center; justify-content: space-between;
+  }
+  .pres-progress { display: flex; align-items: center; gap: 0.8rem; }
+  .pres-progress-bar { width: 180px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; }
+  .pres-progress-fill { height: 100%; background: linear-gradient(90deg, #818CF8, #4ADE80); border-radius: 2px; transition: width 0.4s; }
+  .pres-progress-text { color: rgba(255,255,255,0.45); font-size: 0.75rem; }
+  .pres-nav { display: flex; gap: 0.6rem; }
+  .pres-btn {
+    padding: 8px 22px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 0.85rem; font-weight: 700; transition: all 0.15s;
+  }
+  .pres-btn-prev { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); }
+  .pres-btn-prev:hover { background: rgba(255,255,255,0.18); }
+  .pres-btn-next { background: linear-gradient(135deg, #5B4DC4, #818CF8); color: white; }
+  .pres-btn-next:hover { filter: brightness(1.1); }
+  .pres-btn-next:disabled { opacity: 0.4; cursor: default; filter: none; }
+  .pres-btn-action { background: linear-gradient(135deg, #DC2626, #EF4444); color: white; }
+  .pres-btn-action:hover { filter: brightness(1.1); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <!-- Anchor logo - faithful to sayanchor.com brand -->
+    <svg viewBox="0 0 148 36" xmlns="http://www.w3.org/2000/svg" height="34" style="display:block">
+      <defs>
+        <lineargradient id="anchorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#38BDF8"></stop>
+          <stop offset="50%" stop-color="#818CF8"></stop>
+          <stop offset="100%" stop-color="#E879F9"></stop>
+        </lineargradient>
+      </defs>
+      <!-- Anchor icon: ring + vertical bar + crossbar + hooks -->
+      <!-- Ring at top -->
+      <circle cx="18" cy="7" r="4.5" fill="none" stroke="url(#anchorGrad)" stroke-width="2.5"></circle>
+      <!-- Vertical shaft -->
+      <line x1="18" y1="11.5" x2="18" y2="29" stroke="url(#anchorGrad)" stroke-width="2.5" stroke-linecap="round"></line>
+      <!-- Crossbar -->
+      <line x1="10" y1="17" x2="26" y2="17" stroke="url(#anchorGrad)" stroke-width="2.5" stroke-linecap="round"></line>
+      <!-- Left hook -->
+      <path d="M10 17 Q7 22 9.5 27 Q11 30 14 29" fill="none" stroke="url(#anchorGrad)" stroke-width="2.5" stroke-linecap="round"></path>
+      <!-- Right hook -->
+      <path d="M26 17 Q29 22 26.5 27 Q25 30 22 29" fill="none" stroke="url(#anchorGrad)" stroke-width="2.5" stroke-linecap="round"></path>
+      <!-- "anchor" wordmark - Inter/system-ui, weight 600, tight letter spacing -->
+      <text x="40" y="25" font-family="&#39;Inter&#39;,&#39;Segoe UI&#39;,system-ui,sans-serif" font-size="19" font-weight="600" fill="#0F172A" letter-spacing="-0.5">anchor</text>
+    </svg>
+    <div class="logo-divider"></div>
+    <span class="logo-subtitle">AML Intelligence</span>
+  </div>
+  <div class="header-right">
+    <span>Period: May 1–8, 2026</span>
+    <div class="status-badge">🟢 Monitoring Active</div>
+    <button class="btn no-select" onclick="startPresMode()" style="background:linear-gradient(135deg,#5B4DC4,#818CF8);color:white;font-weight:700;font-size:0.8rem;padding:6px 16px;border-radius:8px;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;">
+      ▶ Presentation Mode
+    </button>
+  </div>
+</header>
+
+<!-- ── PRESENTATION MODE OVERLAY ────────────────────────────────────────── -->
+<div class="pres-overlay" id="presOverlay">
+
+  <div class="pres-header">
+    <div class="pres-header-left">
+      <span class="pres-mode-badge">▶ Presentation Mode</span>
+      <span class="pres-title">Task 2: Payment Compliance — Live Investigation Walkthrough</span>
+    </div>
+    <button class="pres-close-btn" onclick="closePresMode()">✕ Exit</button>
+  </div>
+
+  <div class="pres-steps-bar" id="presStepsBar"></div>
+
+  <div class="pres-body">
+    <div class="pres-left" id="presLeft"></div>
+    <div class="pres-right">
+      <div class="pres-right-inner" id="presRight"></div>
+    </div>
+  </div>
+
+  <div class="pres-footer">
+    <div class="pres-progress">
+      <div class="pres-progress-bar"><div class="pres-progress-fill" id="presProgressFill"></div></div>
+      <span class="pres-progress-text" id="presProgressText"></span>
+    </div>
+    <div class="pres-nav">
+      <button class="pres-btn pres-btn-prev" id="presBtnPrev" onclick="presNav(-1)">← Back</button>
+      <button class="pres-btn pres-btn-next" id="presBtnNext" onclick="presNav(1)">Next →</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Risk Overview</div>
+
+    <div class="stat-card alert clickable" id="cardCritical" onclick="toggleRiskFilter(&#39;CRITICAL&#39;)" title="Click to filter Critical only">
+      <div class="stat-num" id="criticalCount">3</div>
+      <div class="stat-label">Critical Alerts</div>
+      <div class="stat-hint">↑ Click to filter</div>
+    </div>
+
+    <div class="stat-card warn clickable" id="cardHigh" onclick="toggleRiskFilter(&#39;HIGH&#39;)" title="Click to filter High risk">
+      <div class="stat-num" id="highCount">3</div>
+      <div class="stat-label">High Risk Transactions</div>
+      <div class="stat-hint">↑ Click to filter</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num" id="totalVolume">$119.9K</div>
+      <div class="stat-label">Total Volume Monitored</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="filter-group">
+    <div class="sidebar-label">Filters</div>
+    <label>Risk Level</label>
+    <select id="filterRisk" onchange="onSidebarFilterChange()">
+      <option value="all">All Levels</option>
+      <option value="CRITICAL">Critical Only</option>
+      <option value="HIGH">High+</option>
+      <option value="MEDIUM">Medium+</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>Pattern Type</label>
+    <select id="filterPattern" onchange="applyFilters()">
+      <option value="all">All Patterns</option>
+      <option value="Structuring">Structuring</option>
+      <option value="Layering">Layering</option>
+      <option value="Rapid Cycling">Rapid Cycling</option>
+      <option value="Smurfing">Smurfing</option>
+      <option value="Round Tripping">Round Tripping</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>Min Amount ($)</label>
+    <input type="number" id="filterAmount" placeholder="e.g. 5000" onchange="applyFilters()">
+  </div>
+
+  <hr class="divider">
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Risk Legend</div>
+    <div class="risk-legend">
+      <div class="risk-item"><div class="dot" style="background:#E53E3E"></div> Critical (85–100)</div>
+      <div class="risk-item"><div class="dot" style="background:#DD6B20"></div> High (65–84)</div>
+      <div class="risk-item"><div class="dot" style="background:#D69E2E"></div> Medium (35–64)</div>
+      <div class="risk-item"><div class="dot" style="background:#2F855A"></div> Low (0–34)</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main>
+
+  <div class="alert-banner" id="alertBanner" style="display: flex;">
+    <div class="alert-icon">🚨</div>
+    <div class="alert-text">
+      <strong id="alertBannerText">3 Critical Alerts Require Immediate Review</strong>
+      <p>AI engine detected high-confidence money laundering patterns. SAR filing deadline: 30 days from detection.</p>
+    </div>
+    <button class="btn btn-danger no-select" onclick="toggleRiskFilter(&#39;CRITICAL&#39;)">View Critical</button>
+  </div>
+
+  <!-- TABLE -->
+  <div>
+    <div class="section-title" style="margin-bottom:0.8rem"><span>📊</span> Transaction Monitoring Feed</div>
+    <div class="table-wrapper">
+      <div class="table-header">
+        <span style="font-size:0.85rem;color:var(--muted)" id="tableInfo">10 of 10 transactions — click row to investigate</span>
+        <div class="table-controls">
+          <button class="btn btn-secondary no-select" onclick="resetFilters()">Reset Filters</button>
+          <button class="btn btn-import no-select" onclick="document.getElementById(&#39;importFileInput&#39;).click()">⬆ Import Excel</button>
+          <button class="btn btn-primary no-select" onclick="exportCSV()">⬇ Export CSV</button>
+        </div>
+      </div>
+      <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv" onchange="handleImport(event)">
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" onclick="sortBy(&#39;id&#39;)">Txn ID<span class="sort-icon"></span>
+                <span class="col-filter">
+                  <select onchange="applyFilters()" id="cf_id" onclick="event.stopPropagation()"><option value="">All</option><option value="TXN-2026-0441">TXN-2026-0441</option><option value="TXN-2026-0389">TXN-2026-0389</option><option value="TXN-2026-0412">TXN-2026-0412</option><option value="TXN-2026-0355">TXN-2026-0355</option><option value="TXN-2026-0301">TXN-2026-0301</option><option value="TXN-2026-0278">TXN-2026-0278</option><option value="TXN-2026-0244">TXN-2026-0244</option><option value="TXN-2026-0199">TXN-2026-0199</option><option value="TXN-2026-0156">TXN-2026-0156</option><option value="TXN-2026-0133">TXN-2026-0133</option></select>
+                </span>
+              </th>
+              <th class="sortable" onclick="sortBy(&#39;date&#39;)">Date<span class="sort-icon"></span>
+                <span class="col-filter">
+                  <select onchange="applyFilters()" id="cf_date" onclick="event.stopPropagation()"><option value="">All</option><option value="2026-05-08">2026-05-08</option><option value="2026-05-07">2026-05-07</option><option value="2026-05-06">2026-05-06</option><option value="2026-05-05">2026-05-05</option><option value="2026-05-04">2026-05-04</option><option value="2026-05-03">2026-05-03</option><option value="2026-05-02">2026-05-02</option><option value="2026-05-01">2026-05-01</option></select>
+                </span>
+              </th>
+              <th class="sortable" onclick="sortBy(&#39;firm&#39;)">Payer (Firm)<span class="sort-icon"></span>
+                <span class="col-filter">
+                  <select onchange="applyFilters()" id="cf_firm" onclick="event.stopPropagation()"><option value="">All</option><option value="Atlas Tax Advisors">Atlas Tax Advisors</option><option value="Brightside Tax &amp; Advisory">Brightside Tax &amp; Advisory</option><option value="Clearview Partners">Clearview Partners</option><option value="Cornerstone Advisors">Cornerstone Advisors</option><option value="Greenfield &amp; Partners CPA">Greenfield &amp; Partners CPA</option><option value="Meridian Financial Group">Meridian Financial Group</option><option value="Oakwood Bookkeeping">Oakwood Bookkeeping</option><option value="Parker &amp; Hughes CPA">Parker &amp; Hughes CPA</option><option value="Summit Accounting LLC">Summit Accounting LLC</option><option value="Valley Tax Solutions">Valley Tax Solutions</option></select>
+                </span>
+              </th>
+              <th class="sortable" onclick="sortBy(&#39;client&#39;)">Payee (Client)<span class="sort-icon"></span>
+                <span class="col-filter">
+                  <select onchange="applyFilters()" id="cf_client" onclick="event.stopPropagation()"><option value="">All</option><option value="Blue Oak Services">Blue Oak Services</option><option value="Cascade Investments Ltd">Cascade Investments Ltd</option><option value="Harborview Consulting">Harborview Consulting</option><option value="Maple Grove Holdings">Maple Grove Holdings</option><option value="Metro Dental Group">Metro Dental Group</option><option value="NovaTech LLC">NovaTech LLC</option><option value="Orion Shell Holdings LLC">Orion Shell Holdings LLC</option><option value="QuickPay Solutions Inc">QuickPay Solutions Inc</option><option value="Sunridge Real Estate LLC">Sunridge Real Estate LLC</option><option value="TechStart Innovations">TechStart Innovations</option></select>
+                </span>
+              </th>
+              <th class="sortable" onclick="sortBy(&#39;amount&#39;)">Amount<span class="sort-icon"></span>
+                <span class="col-filter">
+                  <select onchange="applyFilters()" id="cf_amount" onclick="event.stopPropagation()">
+                    <option value="">All</option>
+                    <option value="1000">≥ $1,000</option>
+                    <option value="5000">≥ $5,000</option>
+                    <option value="10000">≥ $10,000</option>
+                    <option value="25000">≥ $25,000</option>
+                    <option value="50000">≥ $50,000</option>
+                  </select>
+                </span>
+              </th>
+              <th>Method
+                <span class="col-filter">
+                  <select onchange="applyFilters()" id="cf_method" onclick="event.stopPropagation()"><option value="">All</option><option value="ACH Pull">ACH Pull</option><option value="Credit Card">Credit Card</option></select>
+                </span>
+              </th>
+              <th>Patterns Detected
+                <span class="col-filter">
+                  <select onchange="applyFilters()" id="cf_pattern" onclick="event.stopPropagation()"><option value="">All</option><option value="Below CTR Threshold">Below CTR Threshold</option><option value="Layering">Layering</option><option value="Rapid Cycling">Rapid Cycling</option><option value="Round Tripping">Round Tripping</option><option value="Smurfing">Smurfing</option><option value="Structuring">Structuring</option></select>
+                </span>
+              </th>
+              <th class="sortable" onclick="sortBy(&#39;score&#39;)">Risk Score<span class="sort-icon"></span>
+                <span class="col-filter">
+                  <select onchange="applyFilters()" id="cf_risk" onclick="event.stopPropagation()">
+                    <option value="">All</option>
+                    <option>CRITICAL</option>
+                    <option>HIGH</option>
+                    <option>MEDIUM</option>
+                    <option>LOW</option>
+                  </select>
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="txnTableBody">
+    <tr onclick="selectTxn(&#39;TXN-2026-0441&#39;)" class="">
+      <td><strong style="font-family:monospace;font-size:0.78rem">TXN-2026-0441</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">2026-05-08 09:14</td>
+      <td style="font-weight:600">Greenfield &amp; Partners CPA</td>
+      <td>Orion Shell Holdings LLC</td>
+      <td class="amount suspicious">$9,800</td>
+      <td><span class="pattern-tag">ACH Pull</span></td>
+      <td><div class="tag-row"><span class="pattern-tag">Structuring</span><span class="pattern-tag">Below CTR Threshold</span></div></td>
+      <td><span class="risk-badge risk-critical">🔴 CRITICAL (94)</span></td>
+    </tr>
+    <tr onclick="selectTxn(&#39;TXN-2026-0389&#39;)" class="">
+      <td><strong style="font-family:monospace;font-size:0.78rem">TXN-2026-0389</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">2026-05-07 15:33</td>
+      <td style="font-weight:600">Atlas Tax Advisors</td>
+      <td>Cascade Investments Ltd</td>
+      <td class="amount suspicious">$47,500</td>
+      <td><span class="pattern-tag">Credit Card</span></td>
+      <td><div class="tag-row"><span class="pattern-tag">Round Tripping</span><span class="pattern-tag">Layering</span></div></td>
+      <td><span class="risk-badge risk-critical">🔴 CRITICAL (89)</span></td>
+    </tr>
+    <tr onclick="selectTxn(&#39;TXN-2026-0412&#39;)" class="">
+      <td><strong style="font-family:monospace;font-size:0.78rem">TXN-2026-0412</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">2026-05-07 11:20</td>
+      <td style="font-weight:600">Meridian Financial Group</td>
+      <td>QuickPay Solutions Inc</td>
+      <td class="amount suspicious">$8,900</td>
+      <td><span class="pattern-tag">ACH Pull</span></td>
+      <td><div class="tag-row"><span class="pattern-tag">Smurfing</span><span class="pattern-tag">Rapid Cycling</span></div></td>
+      <td><span class="risk-badge risk-critical">🔴 CRITICAL (87)</span></td>
+    </tr>
+    <tr onclick="selectTxn(&#39;TXN-2026-0355&#39;)" class="">
+      <td><strong style="font-family:monospace;font-size:0.78rem">TXN-2026-0355</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">2026-05-06 14:05</td>
+      <td style="font-weight:600">Summit Accounting LLC</td>
+      <td>Harborview Consulting</td>
+      <td class="amount suspicious">$23,400</td>
+      <td><span class="pattern-tag">ACH Pull</span></td>
+      <td><div class="tag-row"><span class="pattern-tag">Layering</span></div></td>
+      <td><span class="risk-badge risk-high">🟠 HIGH (71)</span></td>
+    </tr>
+    <tr onclick="selectTxn(&#39;TXN-2026-0301&#39;)" class="">
+      <td><strong style="font-family:monospace;font-size:0.78rem">TXN-2026-0301</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">2026-05-05 09:45</td>
+      <td style="font-weight:600">Brightside Tax &amp; Advisory</td>
+      <td>NovaTech LLC</td>
+      <td class="amount suspicious">$5,500</td>
+      <td><span class="pattern-tag">Credit Card</span></td>
+      <td><div class="tag-row"><span class="pattern-tag">Rapid Cycling</span></div></td>
+      <td><span class="risk-badge risk-high">🟠 HIGH (68)</span></td>
+    </tr>
+    <tr onclick="selectTxn(&#39;TXN-2026-0278&#39;)" class="">
+      <td><strong style="font-family:monospace;font-size:0.78rem">TXN-2026-0278</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">2026-05-04 16:30</td>
+      <td style="font-weight:600">Clearview Partners</td>
+      <td>Blue Oak Services</td>
+      <td class="amount suspicious">$3,200</td>
+      <td><span class="pattern-tag">ACH Pull</span></td>
+      <td><div class="tag-row"><span class="pattern-tag">Structuring</span></div></td>
+      <td><span class="risk-badge risk-high">🟠 HIGH (66)</span></td>
+    </tr>
+    <tr onclick="selectTxn(&#39;TXN-2026-0244&#39;)" class="">
+      <td><strong style="font-family:monospace;font-size:0.78rem">TXN-2026-0244</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">2026-05-03 11:15</td>
+      <td style="font-weight:600">Oakwood Bookkeeping</td>
+      <td>Metro Dental Group</td>
+      <td class="amount ">$1,850</td>
+      <td><span class="pattern-tag">ACH Pull</span></td>
+      <td><div class="tag-row"><span style="color:var(--muted);font-size:0.75rem">None</span></div></td>
+      <td><span class="risk-badge risk-medium">🟡 MEDIUM (42)</span></td>
+    </tr>
+    <tr onclick="selectTxn(&#39;TXN-2026-0199&#39;)" class="">
+      <td><strong style="font-family:monospace;font-size:0.78rem">TXN-2026-0199</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">2026-05-02 13:40</td>
+      <td style="font-weight:600">Parker &amp; Hughes CPA</td>
+      <td>Sunridge Real Estate LLC</td>
+      <td class="amount ">$12,750</td>
+      <td><span class="pattern-tag">ACH Pull</span></td>
+      <td><div class="tag-row"><span style="color:var(--muted);font-size:0.75rem">None</span></div></td>
+      <td><span class="risk-badge risk-medium">🟡 MEDIUM (38)</span></td>
+    </tr>
+    <tr onclick="selectTxn(&#39;TXN-2026-0156&#39;)" class="">
+      <td><strong style="font-family:monospace;font-size:0.78rem">TXN-2026-0156</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">2026-05-01 10:00</td>
+      <td style="font-weight:600">Valley Tax Solutions</td>
+      <td>TechStart Innovations</td>
+      <td class="amount ">$2,200</td>
+      <td><span class="pattern-tag">Credit Card</span></td>
+      <td><div class="tag-row"><span style="color:var(--muted);font-size:0.75rem">None</span></div></td>
+      <td><span class="risk-badge risk-low">🟢 LOW (12)</span></td>
+    </tr>
+    <tr onclick="selectTxn(&#39;TXN-2026-0133&#39;)" class="">
+      <td><strong style="font-family:monospace;font-size:0.78rem">TXN-2026-0133</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">2026-05-01 08:30</td>
+      <td style="font-weight:600">Cornerstone Advisors</td>
+      <td>Maple Grove Holdings</td>
+      <td class="amount ">$4,800</td>
+      <td><span class="pattern-tag">ACH Pull</span></td>
+      <td><div class="tag-row"><span style="color:var(--muted);font-size:0.75rem">None</span></div></td>
+      <td><span class="risk-badge risk-low">🟢 LOW (8)</span></td>
+    </tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVESTIGATION PANEL -->
+  <div class="investigation-panel">
+    <div class="panel-header">
+      <div class="panel-title">🔍 Investigation Panel</div>
+      <span style="font-size:0.78rem;opacity:0.7">Powered by AML Intelligence Engine v2.4</span>
+    </div>
+    <div id="panelContent">
+      <div class="panel-empty"><span>🖱️</span>Select a transaction above to begin investigation</div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- SAR MODAL -->
+<div class="modal-overlay" id="sarModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>📄 Suspicious Activity Report (SAR) — DRAFT</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <pre class="sar-doc" id="sarDocContent"></pre>
+      <div class="sar-stamp">⚠️ DRAFT — Must Be Filed via FinCEN BSA E-Filing System</div>
+      <div style="display:flex;gap:0.6rem;margin-top:1rem">
+        <button class="btn btn-danger no-select" onclick="window.print()">🖨 Print / Save PDF</button>
+        <button class="btn btn-secondary no-select" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="import-toast" id="importToast"></div>
+
+<script src="./Anchor AML Intelligence — Payment Compliance Dashboard_files/xlsx.full.min.js.download"></script>
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+let TRANSACTIONS = [
+  {
+    id:"TXN-2026-0441",date:"2026-05-08 09:14",firm:"Greenfield & Partners CPA",client:"Orion Shell Holdings LLC",amount:9800,method:"ACH Pull",
+    patterns:["Structuring","Below CTR Threshold"],risk:"CRITICAL",score:94,
+    flags:["7 transactions just under $10,000 in 5 days","New client (14 days)","Client formed 30 days ago","No invoiced services on record"],
+    txnHistory:[{date:"2026-05-02",amount:9750,note:"Initial payment"},{date:"2026-05-03",amount:9900,note:"Follow-up"},{date:"2026-05-04",amount:9600,note:"Third"},{date:"2026-05-05",amount:9850,note:"Fourth"},{date:"2026-05-06",amount:9700,note:"Fifth"},{date:"2026-05-07",amount:9950,note:"Sixth"},{date:"2026-05-08",amount:9800,note:"Seventh ← THIS"}],
+    aiAnalysis:`Structuring detected with 94% confidence. Greenfield & Partners CPA initiated 7 ACH pull transactions below $10,000 over 5 days — a textbook CTR evasion technique. Orion Shell Holdings LLC was incorporated 30 days ago with no invoice records. Total: $68,550. Under 31 U.S.C. § 5324, structuring is a federal crime regardless of fund legality.`,
+    aiIndicators:["CTR Evasion","New Entity Risk","No Invoice Match","Velocity Spike","Shell Co. Indicators"]
+  },
+  {
+    id:"TXN-2026-0389",date:"2026-05-07 15:33",firm:"Atlas Tax Advisors",client:"Cascade Investments Ltd",amount:47500,method:"Credit Card",
+    patterns:["Round Tripping","Layering"],risk:"CRITICAL",score:89,
+    flags:["Funds returned to originator via 3 intermediaries within 48h","Payment marked as 'consulting fee'","Cascade is a known offshore-linked entity"],
+    txnHistory:[{date:"2026-05-05 10:00",amount:47500,note:"Atlas → Cascade"},{date:"2026-05-05 14:22",amount:45000,note:"Cascade → Meridian"},{date:"2026-05-06 09:10",amount:42000,note:"Meridian → Blue Horizon"},{date:"2026-05-07 15:33",amount:40500,note:"Blue Horizon → Atlas ← THIS"}],
+    aiAnalysis:`Round-tripping with layering at 89% confidence. $47,500 from Atlas Tax Advisors returned via 3 intermediaries within 48 hours as $40,500. The "consulting fee" label is a common cover for layering schemes. Offshore linkage confirmed. Immediate SAR filing and law enforcement notification warranted.`,
+    aiIndicators:["Round Trip Detected","3-Layer Obfuscation","48h Velocity","Offshore Linkage","False Invoice Label"]
+  },
+  {
+    id:"TXN-2026-0412",date:"2026-05-07 11:20",firm:"Meridian Financial Group",client:"QuickPay Solutions Inc",amount:8900,method:"ACH Pull",
+    patterns:["Smurfing","Rapid Cycling"],risk:"CRITICAL",score:87,
+    flags:["12 sub-$9,000 payments to 8 different payees in 72h","All payees registered same day","Same beneficial owner"],
+    txnHistory:[{date:"2026-05-05",amount:8900,note:"Payment 1/12"},{date:"2026-05-05",amount:8750,note:"Payment 2/12"},{date:"2026-05-06",amount:8800,note:"Payment 3/12 — diff payee"},{date:"2026-05-07",amount:8900,note:"Payment 12/12 ← THIS"}],
+    aiAnalysis:`Multi-payee smurfing at 87% confidence. 12 transactions totaling $106,400 dispersed across 8 payees with matching registered agent addresses — common beneficial ownership confirmed via CTA database. Sub-$9,000 amounts are statistically improbable for organic activity. File group SAR covering all 12 transactions.`,
+    aiIndicators:["Multi-Payee Structuring","Same Beneficial Owner","CTA Match","Statistical Anomaly","72h Velocity"]
+  },
+  {
+    id:"TXN-2026-0355",date:"2026-05-06 14:05",firm:"Summit Accounting LLC",client:"Harborview Consulting",amount:23400,method:"ACH Pull",
+    patterns:["Layering"],risk:"HIGH",score:71,
+    flags:["Payment 3.6x above historical average","Prior SAR on Harborview (2024)","Account number changed since last txn"],
+    txnHistory:[{date:"2026-04-20",amount:5000,note:"Retainer"},{date:"2026-05-01",amount:8000,note:"Monthly invoice"},{date:"2026-05-06",amount:23400,note:"Unusual lump sum ← THIS"}],
+    aiAnalysis:`High-risk layering indicator. $23,400 lump sum is 3.6x above the 6-month average ($6,500). Harborview Consulting has a prior SAR from 2024. Payee bank account changed since last transaction. Requires Enhanced Due Diligence within 5 business days. Escalate to SAR if no satisfactory explanation.`,
+    aiIndicators:["Prior SAR Subject","Billing Anomaly","Account Change","EDD Required"]
+  },
+  {
+    id:"TXN-2026-0301",date:"2026-05-05 09:45",firm:"Brightside Tax & Advisory",client:"NovaTech LLC",amount:5500,method:"Credit Card",
+    patterns:["Rapid Cycling"],risk:"HIGH",score:68,
+    flags:["15 charge-reversal cycles in 3 days","Matches fraud ring signature"],
+    txnHistory:[{date:"2026-05-03",amount:5500,note:"Charge"},{date:"2026-05-03",amount:-5500,note:"Reversal"},{date:"2026-05-04",amount:5500,note:"Charge again"},{date:"2026-05-04",amount:-5500,note:"Reversal"},{date:"2026-05-05",amount:5500,note:"Cycle continues ← THIS"}],
+    aiAnalysis:`Rapid cycling at 68% confidence. NovaTech LLC repeatedly charges and reverses $5,500 — consistent with chargeback fraud or card testing. Pattern matches known fraud ring typologies. Recommend immediate account suspension and coordination with payment processor.`,
+    aiIndicators:["Wash Cycling","Chargeback Abuse","Fraud Ring Match","Account Review"]
+  },
+  {
+    id:"TXN-2026-0278",date:"2026-05-04 16:30",firm:"Clearview Partners",client:"Blue Oak Services",amount:3200,method:"ACH Pull",
+    patterns:["Structuring"],risk:"HIGH",score:66,
+    flags:["4 identical $3,200 payments in 7 days","Perfectly round, invariant amount"],
+    txnHistory:[{date:"2026-04-28",amount:3200,note:"Payment 1"},{date:"2026-04-30",amount:3200,note:"Payment 2"},{date:"2026-05-02",amount:3200,note:"Payment 3"},{date:"2026-05-04",amount:3200,note:"Payment 4 ← THIS"}],
+    aiAnalysis:`Micro-structuring pattern. Four identical $3,200 payments with zero variation over 7 days — statistically improbable for organic billing. Recommend 60-day enhanced monitoring. If pattern continues, escalate to formal investigation.`,
+    aiIndicators:["Round Amount Pattern","Fixed Interval","Enhanced Monitoring"]
+  },
+  {
+    id:"TXN-2026-0244",date:"2026-05-03 11:15",firm:"Oakwood Bookkeeping",client:"Metro Dental Group",amount:1850,method:"ACH Pull",
+    patterns:[],risk:"MEDIUM",score:42,
+    flags:["Client geolocation mismatch (overseas IP)","First transaction with new payment method"],
+    txnHistory:[{date:"2026-05-03",amount:1850,note:"Monthly bookkeeping fee"}],
+    aiAnalysis:`Moderate risk: geolocation anomaly. ACH authorization originated from Eastern Europe IP inconsistent with Metro Dental Group's Phoenix, AZ address. Could indicate account compromise. Recommend security verification. No SAR warranted.`,
+    aiIndicators:["Geo Mismatch","Account Security Check"]
+  },
+  {
+    id:"TXN-2026-0199",date:"2026-05-02 13:40",firm:"Parker & Hughes CPA",client:"Sunridge Real Estate LLC",amount:12750,method:"ACH Pull",
+    patterns:[],risk:"MEDIUM",score:38,
+    flags:["Real estate sector (elevated BSA risk)","New client","Amount above average"],
+    txnHistory:[{date:"2026-05-02",amount:12750,note:"Initial engagement fee"}],
+    aiAnalysis:`Elevated sector risk. Real estate is classified high-risk under FinCEN's Geographic Targeting Orders. No direct red flags present. Complete standard CDD including beneficial ownership verification per 31 CFR § 1010.230. No SAR warranted.`,
+    aiIndicators:["High-Risk Sector","CDD Required","GTO Monitoring"]
+  },
+  {
+    id:"TXN-2026-0156",date:"2026-05-01 10:00",firm:"Valley Tax Solutions",client:"TechStart Innovations",amount:2200,method:"Credit Card",
+    patterns:[],risk:"LOW",score:12,
+    flags:[],
+    txnHistory:[{date:"2026-05-01",amount:2200,note:"Monthly retainer"}],
+    aiAnalysis:`No suspicious indicators. Matches established billing pattern (avg $2,100/month, 14-month history). KYC current. Routine — no action required.`,
+    aiIndicators:["✅ Clean","Pattern Consistent","KYC Current"]
+  },
+  {
+    id:"TXN-2026-0133",date:"2026-05-01 08:30",firm:"Cornerstone Advisors",client:"Maple Grove Holdings",amount:4800,method:"ACH Pull",
+    patterns:[],risk:"LOW",score:8,
+    flags:[],
+    txnHistory:[{date:"2026-05-01",amount:4800,note:"Q2 advisory fee"}],
+    aiAnalysis:`No suspicious indicators. 2-year transaction history with consistent quarterly billing. Beneficial ownership confirmed. Routine — no action required.`,
+    aiIndicators:["✅ Clean","2yr History","BO Verified"]
+  }
+];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────────
+let selectedTxn = null;
+let filteredData = [];
+let sortCol = 'score';
+let sortDir = 'desc';
+let activeRiskFilter = null; // tracks sidebar card clicks
+
+// ─── SIDEBAR RISK CARD TOGGLE ─────────────────────────────────────────────────
+function toggleRiskFilter(level) {
+  if (activeRiskFilter === level) {
+    // toggle off
+    activeRiskFilter = null;
+    document.getElementById('filterRisk').value = 'all';
+    document.getElementById('cardCritical').classList.remove('active-filter');
+    document.getElementById('cardHigh').classList.remove('active-filter');
+  } else {
+    activeRiskFilter = level;
+    document.getElementById('filterRisk').value = level;
+    document.getElementById('cardCritical').classList.toggle('active-filter', level === 'CRITICAL');
+    document.getElementById('cardHigh').classList.toggle('active-filter', level === 'HIGH');
+  }
+  applyFilters();
+}
+
+function onSidebarFilterChange() {
+  // When dropdown changes manually, clear sidebar card highlights
+  activeRiskFilter = null;
+  document.getElementById('cardCritical').classList.remove('active-filter');
+  document.getElementById('cardHigh').classList.remove('active-filter');
+  applyFilters();
+}
+
+// ─── POPULATE COLUMN DROPDOWNS ────────────────────────────────────────────────
+function populateDropdowns() {
+  const unique = (arr) => ['', ...new Set(arr)].filter(v => v !== undefined);
+
+  const ids      = unique(TRANSACTIONS.map(t => t.id));
+  const dates    = unique(TRANSACTIONS.map(t => t.date.split(' ')[0]));
+  const firms    = unique(TRANSACTIONS.map(t => t.firm).sort());
+  const clients  = unique(TRANSACTIONS.map(t => t.client).sort());
+  const methods  = unique(TRANSACTIONS.map(t => t.method).sort());
+  const patterns = unique(TRANSACTIONS.flatMap(t => t.patterns).sort());
+
+  function fill(id, vals, labelFn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const cur = el.value;
+    el.innerHTML = '';
+    vals.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v;
+      o.textContent = v === '' ? 'All' : (labelFn ? labelFn(v) : v);
+      el.appendChild(o);
+    });
+    if ([...el.options].some(o => o.value === cur)) el.value = cur;
+  }
+
+  fill('cf_id',      ids);
+  fill('cf_date',    dates);
+  fill('cf_firm',    firms);
+  fill('cf_client',  clients);
+  fill('cf_method',  methods);
+  fill('cf_pattern', patterns);
+}
+
+// ─── FILTERS ──────────────────────────────────────────────────────────────────
+function applyFilters() {
+  const riskFilter    = document.getElementById('filterRisk').value;
+  const patternFilter = document.getElementById('filterPattern').value;
+  const amountFilter  = parseFloat(document.getElementById('filterAmount').value) || 0;
+
+  // column filters (all dropdowns now)
+  const cf_id      = document.getElementById('cf_id')?.value      || '';
+  const cf_date    = document.getElementById('cf_date')?.value    || '';
+  const cf_firm    = document.getElementById('cf_firm')?.value    || '';
+  const cf_client  = document.getElementById('cf_client')?.value  || '';
+  const cf_amount  = parseFloat(document.getElementById('cf_amount')?.value) || 0;
+  const cf_method  = document.getElementById('cf_method')?.value  || '';
+  const cf_pattern = document.getElementById('cf_pattern')?.value || '';
+  const cf_risk    = document.getElementById('cf_risk')?.value    || '';
+
+  const ORDER = { CRITICAL:0, HIGH:1, MEDIUM:2, LOW:3 };
+
+  filteredData = TRANSACTIONS.filter(t => {
+    if (riskFilter !== 'all') {
+      const levels = { CRITICAL:['CRITICAL'], HIGH:['CRITICAL','HIGH'], MEDIUM:['CRITICAL','HIGH','MEDIUM'] };
+      if (!levels[riskFilter].includes(t.risk)) return false;
+    }
+    if (patternFilter !== 'all' && !t.patterns.includes(patternFilter)) return false;
+    if (t.amount < amountFilter) return false;
+    // column filters — exact match for dropdowns
+    if (cf_id      && t.id !== cf_id)                                    return false;
+    if (cf_date    && !t.date.startsWith(cf_date))                       return false;
+    if (cf_firm    && t.firm !== cf_firm)                                 return false;
+    if (cf_client  && t.client !== cf_client)                             return false;
+    if (cf_amount  && t.amount < cf_amount)                               return false;
+    if (cf_method  && t.method !== cf_method)                             return false;
+    if (cf_pattern && !t.patterns.includes(cf_pattern))                   return false;
+    if (cf_risk    && t.risk !== cf_risk)                                  return false;
+    return true;
+  });
+
+  // sort
+  filteredData.sort((a, b) => {
+    let va = a[sortCol], vb = b[sortCol];
+    if (sortCol === 'score' || sortCol === 'amount') { va = +va; vb = +vb; }
+    else { va = String(va).toLowerCase(); vb = String(vb).toLowerCase(); }
+    if (va < vb) return sortDir === 'asc' ? -1 : 1;
+    if (va > vb) return sortDir === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  updateSidebar();
+  renderTable(filteredData);
+}
+
+function sortBy(col) {
+  if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  else { sortCol = col; sortDir = col === 'score' || col === 'amount' ? 'desc' : 'asc'; }
+  // update sort icons
+  document.querySelectorAll('thead th').forEach(th => { th.classList.remove('sort-asc','sort-desc'); });
+  const headers = ['id','date','firm','client','amount','','','score'];
+  const idx = headers.indexOf(col);
+  if (idx >= 0) {
+    const ths = document.querySelectorAll('thead th');
+    if (ths[idx]) ths[idx].classList.add(sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+  }
+  applyFilters();
+}
+
+function resetFilters() {
+  document.getElementById('filterRisk').value    = 'all';
+  document.getElementById('filterPattern').value = 'all';
+  document.getElementById('filterAmount').value  = '';
+  ['cf_id','cf_date','cf_firm','cf_client','cf_amount','cf_method','cf_pattern','cf_risk'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  activeRiskFilter = null;
+  document.getElementById('cardCritical').classList.remove('active-filter');
+  document.getElementById('cardHigh').classList.remove('active-filter');
+  sortCol = 'score'; sortDir = 'desc';
+  applyFilters();
+}
+
+// ─── SIDEBAR STATS (dynamic, based on filteredData) ──────────────────────────
+function updateSidebar() {
+  const all = TRANSACTIONS; // counts always from full dataset
+  document.getElementById('criticalCount').textContent = all.filter(t => t.risk === 'CRITICAL').length;
+  document.getElementById('highCount').textContent     = all.filter(t => t.risk === 'HIGH').length;
+
+  // volume = sum of filtered
+  const vol = filteredData.reduce((s, t) => s + Math.abs(t.amount), 0);
+  document.getElementById('totalVolume').textContent = '$' + (vol >= 1e6
+    ? (vol/1e6).toFixed(1) + 'M'
+    : vol >= 1000 ? (vol/1000).toFixed(1) + 'K' : vol.toLocaleString());
+
+  // alert banner
+  const criticals = all.filter(t => t.risk === 'CRITICAL').length;
+  const banner = document.getElementById('alertBanner');
+  if (criticals > 0) {
+    banner.style.display = 'flex';
+    document.getElementById('alertBannerText').textContent = criticals + ' Critical Alert' + (criticals>1?'s':'') + ' Require Immediate Review';
+  } else {
+    banner.style.display = 'none';
+  }
+
+
+  // table info
+  document.getElementById('tableInfo').textContent =
+    filteredData.length + ' of ' + TRANSACTIONS.length + ' transactions — click row to investigate';
+}
+
+// ─── RENDER TABLE ─────────────────────────────────────────────────────────────
+function renderTable(data) {
+  const tbody = document.getElementById('txnTableBody');
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--muted)">No transactions match current filters.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(t => `
+    <tr onclick="selectTxn('${t.id}')" class="${selectedTxn?.id === t.id ? 'selected' : ''}">
+      <td><strong style="font-family:monospace;font-size:0.78rem">${t.id}</strong></td>
+      <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">${t.date}</td>
+      <td style="font-weight:600">${t.firm}</td>
+      <td>${t.client}</td>
+      <td class="amount ${['CRITICAL','HIGH'].includes(t.risk) ? 'suspicious' : ''}">$${Math.abs(t.amount).toLocaleString()}</td>
+      <td><span class="pattern-tag">${t.method}</span></td>
+      <td><div class="tag-row">${t.patterns.length ? t.patterns.map(p=>`<span class="pattern-tag">${p}</span>`).join('') : '<span style="color:var(--muted);font-size:0.75rem">None</span>'}</div></td>
+      <td>${riskBadge(t.risk, t.score)}</td>
+    </tr>`).join('');
+}
+
+function riskBadge(risk, score) {
+  const cls = {CRITICAL:'risk-critical',HIGH:'risk-high',MEDIUM:'risk-medium',LOW:'risk-low'}[risk];
+  const dot = {CRITICAL:'🔴',HIGH:'🟠',MEDIUM:'🟡',LOW:'🟢'}[risk];
+  return `<span class="risk-badge ${cls}">${dot} ${risk} (${score})</span>`;
+}
+
+// ─── INVESTIGATION ────────────────────────────────────────────────────────────
+function selectTxn(id) {
+  selectedTxn = TRANSACTIONS.find(t => t.id === id);
+  renderTable(filteredData);
+  showInvestigation(selectedTxn);
+}
+
+function showInvestigation(t) {
+  const panel = document.getElementById('panelContent');
+  panel.innerHTML = `<div class="ai-loading"><div class="spinner"></div> Analyzing transaction ${t.id}...</div>`;
+  setTimeout(() => {
+    const riskColor = {CRITICAL:'var(--red)',HIGH:'var(--orange)',MEDIUM:'var(--yellow)',LOW:'var(--green)'}[t.risk];
+    const confText  = t.score >= 85 ? 'High Confidence' : t.score >= 65 ? 'Medium Confidence' : 'Low Confidence';
+    const confCls   = t.score >= 65 ? 'confidence-high' : 'confidence-med';
+    panel.innerHTML = `
+    <div class="panel-body">
+      <div class="risk-meter">
+        <div class="risk-meter-label">
+          <span class="risk-meter-title">AML Risk Score</span>
+          <span class="risk-meter-val" style="color:${riskColor}">${t.score}/100 — ${t.risk}</span>
+        </div>
+        <div class="risk-bar"><div class="risk-fill" style="width:${t.score}%;background:${riskColor}"></div></div>
+      </div>
+      <div class="ai-analysis">
+        <div class="ai-header">
+          <span style="font-size:1rem">🤖</span>
+          <span class="ai-label">Pattern Analysis</span>
+          <span class="ai-confidence ${confCls}">${confText} — ${t.score}%</span>
+        </div>
+        <div class="ai-text">${(t.aiAnalysis||'').replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>')}</div>
+        <div class="ai-indicators">${(t.aiIndicators||[]).map(i=>`<span class="indicator">${i}</span>`).join('')}</div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-item"><div class="detail-key">Transaction ID</div><div class="detail-val">${t.id}</div></div>
+        <div class="detail-item"><div class="detail-key">Amount</div><div class="detail-val" style="color:${riskColor}">$${Math.abs(t.amount).toLocaleString()}</div></div>
+        <div class="detail-item"><div class="detail-key">Payer (Firm)</div><div class="detail-val">${t.firm}</div></div>
+        <div class="detail-item"><div class="detail-key">Payee (Client)</div><div class="detail-val">${t.client}</div></div>
+        <div class="detail-item"><div class="detail-key">Method</div><div class="detail-val">${t.method}</div></div>
+        <div class="detail-item"><div class="detail-key">Patterns</div><div class="detail-val">${t.patterns.join(', ')||'None'}</div></div>
+      </div>
+      ${t.flags && t.flags.length ? `<div style="background:#FFF5F5;border:1px solid #FC8181;border-radius:8px;padding:0.9rem;margin-bottom:1rem">
+        <div style="font-size:0.78rem;font-weight:700;color:var(--red);margin-bottom:0.5rem">🚩 Red Flags</div>
+        ${t.flags.map(f=>`<div style="font-size:0.8rem;color:#742A2A;margin-bottom:3px">• ${f}</div>`).join('')}
+      </div>` : ''}
+      <div class="timeline">
+        <div class="timeline-title">📅 Transaction History</div>
+        ${(t.txnHistory||[]).map((h,i)=>`
+          <div class="timeline-item">
+            <div class="timeline-dot ${i===t.txnHistory.length-1?'alert':''}"></div>
+            <div><div class="timeline-text"><strong>$${Math.abs(h.amount).toLocaleString()}</strong> — ${h.note}</div><div class="timeline-time">${h.date}</div></div>
+          </div>`).join('')}
+      </div>
+      <div class="sar-section">
+        <div class="sar-title">📋 SAR Filing — ${t.risk==='CRITICAL'?'<span style="color:var(--red)">MANDATORY</span>':t.risk==='HIGH'?'Recommended':'Optional'}</div>
+        <div class="sar-field"><label>Filing Rationale (pre-populated — review before filing)</label>
+          <textarea id="sarRationale" rows="3">${generateRationale(t)}</textarea></div>
+        <div class="sar-field"><label>BSA Violation Category</label>
+          <select id="sarCategory">
+            <option ${t.patterns.includes('Structuring')?'selected':''}>Structuring (31 U.S.C. § 5324)</option>
+            <option ${t.patterns.includes('Layering')?'selected':''}>Money Laundering — Layering</option>
+            <option ${t.patterns.includes('Round Tripping')?'selected':''}>Money Laundering — Integration</option>
+            <option ${t.patterns.includes('Smurfing')?'selected':''}>Structuring — Multi-Payee (Smurfing)</option>
+            <option ${t.patterns.includes('Rapid Cycling')?'selected':''}>Fraud — Transaction Cycling</option>
+            <option>Enhanced Due Diligence Flag</option>
+          </select></div>
+        <div class="sar-field"><label>Investigator Notes</label>
+          <textarea id="sarNotes" rows="2" placeholder="Add investigation notes..."></textarea></div>
+        <div class="sar-actions">
+          ${['CRITICAL','HIGH'].includes(t.risk)?`<button class="btn btn-danger no-select" onclick="generateSAR()">📄 Generate SAR Draft</button>`:''}
+          <button class="btn btn-primary no-select" onclick="generateSAR()">📋 Preview Report</button>
+          <button class="btn btn-secondary no-select" onclick="flagMonitoring()">🔍 Flag for Monitoring</button>
+          <button class="btn btn-secondary no-select" onclick="markCleared()">✅ Mark as Cleared</button>
+        </div>
+      </div>
+    </div>`;
+  }, 600);
+}
+
+function generateRationale(t) {
+  if (t.patterns.includes('Structuring'))   return `Multiple transactions just below the $10,000 CTR threshold detected. Pattern consistent with structuring under 31 U.S.C. § 5324.`;
+  if (t.patterns.includes('Round Tripping'))return `Funds traced through ${(t.txnHistory||[]).length} intermediary entities and returned to originator within 48 hours.`;
+  if (t.patterns.includes('Smurfing'))      return `Dispersal of funds across multiple payees with common beneficial ownership. Amounts uniformly below CTR threshold.`;
+  if (t.patterns.includes('Layering'))      return `Transaction amount inconsistent with established billing history. Prior SAR on record for payee. EDD required.`;
+  if (t.patterns.includes('Rapid Cycling')) return `Rapid charge-reversal cycling detected. Pattern consistent with wash cycling or chargeback fraud.`;
+  return `Elevated risk indicators detected. Enhanced monitoring recommended.`;
+}
+
+// ─── SAR ─────────────────────────────────────────────────────────────────────
+function generateSAR() {
+  if (!selectedTxn) return;
+  const t = selectedTxn;
+  const rationale = document.getElementById('sarRationale')?.value || generateRationale(t);
+  const category  = document.getElementById('sarCategory')?.value  || 'Money Laundering';
+  const notes     = document.getElementById('sarNotes')?.value     || '';
+  const now       = new Date().toISOString().split('T')[0];
+  document.getElementById('sarDocContent').textContent =
+`════════════════════════════════════════════════════
+       SUSPICIOUS ACTIVITY REPORT (SAR) — DRAFT
+   FinCEN BSA E-Filing Form 111 | 31 CFR § 1020.320
+════════════════════════════════════════════════════
+
+FILING INSTITUTION
+  Name:        Anchor Financial Technologies, Inc.
+  Filing Date: ${now}
+  SAR Ref #:   SAR-2026-${t.id.split('-').pop()}
+
+PART I — SUBJECT INFORMATION
+  Firm (Payer):   ${t.firm}
+  Client (Payee): ${t.client}
+  Transaction ID: ${t.id}  |  Date: ${t.date}
+  Amount: $${Math.abs(t.amount).toLocaleString()}  |  Method: ${t.method}
+
+PART II — SUSPICIOUS ACTIVITY
+  Category: ${category}
+  Patterns: ${t.patterns.join(', ')}
+  Risk Score: ${t.score}/100 — ${t.risk}
+  Red Flags: ${(t.flags||[]).join(' | ')}
+
+PART III — NARRATIVE
+  ${rationale}
+
+  ${t.aiAnalysis}
+
+PART IV — INVESTIGATOR NOTES
+  ${notes || 'None added.'}
+
+PART V — CONTACT INFORMATION
+  BSA Officer: Director of Finance & Compliance
+  Institution: Anchor Financial Technologies, Inc.
+  Address:     1501 Broadway, New York, NY 10036
+
+════════════════════════════════════════════════════
+  Filed under: 31 CFR § 1020.320  |  Deadline: 30 days
+  Retention:   5 years — 31 CFR § 1010.430
+════════════════════════════════════════════════════`;
+  document.getElementById('sarModal').classList.add('open');
+}
+
+function sortBy(col) {
+  if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  else { sortCol = col; sortDir = col === 'score' ? 'desc' : 'asc'; }
+  document.querySelectorAll('thead th').forEach(th => th.classList.remove('sort-asc','sort-desc'));
+  const colMap = {id:0,date:1,firm:2,client:3,amount:4,score:7};
+  if (colMap[col] !== undefined) {
+    const th = document.querySelectorAll('thead th')[colMap[col]];
+    if (th) th.classList.add(sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+  }
+  applyFilters();
+}
+
+function exportCSV() {
+  const rows = [['ID','Date','Firm','Client','Amount','Method','Patterns','Risk','Score']];
+  filteredData.forEach(t => rows.push([t.id,t.date,t.firm,t.client,t.amount,t.method,t.patterns.join(';'),t.risk,t.score]));
+  const csv = rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'anchor-aml-transactions.csv';
+  a.click();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('importToast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function closeModal() { document.getElementById('sarModal').classList.remove('open'); }
+function flagMonitoring() { showToast('✅ Flagged for 60-day enhanced monitoring'); }
+function markCleared()    { showToast('✅ Transaction marked as cleared and logged'); }
+
+// ─── IMPORT EXCEL ─────────────────────────────────────────────────────────────
+function handleImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb   = XLSX.read(e.target.result, { type: 'binary' });
+      const ws   = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      let added = 0;
+      rows.forEach(row => {
+        if (!row.id || !row.firm) return;
+        if (TRANSACTIONS.find(t => t.id === String(row.id))) return;
+        TRANSACTIONS.push({
+          id:      String(row.id),
+          date:    String(row.date || ''),
+          firm:    String(row.firm || ''),
+          client:  String(row.client || ''),
+          amount:  parseFloat(row.amount) || 0,
+          method:  String(row.method || 'ACH'),
+          patterns: row.patterns ? String(row.patterns).split(',').map(s=>s.trim()).filter(Boolean) : [],
+          risk:    String(row.risk || 'LOW'),
+          score:   parseInt(row.score) || 0,
+          flags:   row.flags ? String(row.flags).split('|').map(s=>s.trim()).filter(Boolean) : [],
+          txnHistory: [{ date: String(row.date||''), amount: parseFloat(row.amount)||0, note: 'Imported' }],
+          aiAnalysis: String(row.aiAnalysis || 'Imported transaction — manual review required.'),
+          aiIndicators: row.aiIndicators ? String(row.aiIndicators).split(',').map(s=>s.trim()).filter(Boolean) : ['Imported']
+        });
+        added++;
+      });
+      event.target.value = '';
+      populateDropdowns();
+      applyFilters();
+      showToast(`✅ Imported ${added} new transaction${added!==1?'s':''}`);
+    } catch(err) {
+      showToast('❌ Import failed — check file format');
+      console.error(err);
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+// ─── PRESENTATION MODE ────────────────────────────────────────────────────────
+
+const DEMO_TXN = TRANSACTIONS.find(t => t.id === 'TXN-2026-0441') || TRANSACTIONS.find(t => t.risk === 'CRITICAL');
+
+const PRES_STEPS = [
+  {
+    num:'01', label:'IDENTIFY', icon:'🔍', color:'#EF4444', bg:'rgba(239,68,68,0.15)',
+    law:'31 U.S.C. § 5311 — BSA Monitoring Obligation',
+    desc:'The transaction monitoring engine surfaces an unusual pattern: 7 ACH transactions all just below $10,000, from a single firm to a 30-day-old entity with no invoice records. The system flags it CRITICAL with a score of 94/100.',
+    actions:['Automated risk engine flags pattern against 12 AML typologies','Transaction enters the monitoring feed with CRITICAL badge','Alert banner activates — BSA Officer notified within minutes','Pattern identified: Structuring (31 U.S.C. § 5324)'],
+    rightMode:'table',
+  },
+  {
+    num:'02', label:'FREEZE & PRESERVE', icon:'🔒', color:'#F97316', bg:'rgba(249,115,22,0.15)',
+    law:'Tipping-Off Prohibition — 31 U.S.C. § 5318(g)(2)',
+    desc:'Activity is frozen pending review. The customer is NOT notified — tipping off is a federal crime. All records are preserved per the BSA 5-year retention requirement.',
+    actions:['Flag transaction as Under Review — no customer communication','Preserve full transaction history, KYC file, and audit trail','Do NOT reverse or modify any transactions pending investigation','Log freeze action with timestamp for BSA Officer record'],
+    warning:'Informing the subject of a SAR filing or investigation is a criminal offense under 31 U.S.C. § 5318(g)(2). Never contact the customer.',
+    rightMode:'transaction',
+  },
+  {
+    num:'03', label:'INVESTIGATE', icon:'🧪', color:'#EAB308', bg:'rgba(234,179,8,0.15)',
+    law:'31 CFR § 1010.610 — Enhanced Due Diligence',
+    desc:'Full investigation in the Investigation Panel: pull transaction history, cross-reference the KYC/CDD file, identify the exact AML typology, and assess pattern confidence. The engine provides a structured analysis narrative.',
+    actions:['Open Investigation Panel — click the flagged transaction row','Review Pattern Analysis: 94% confidence — Structuring','Examine transaction history: 7 payments, all $9,600–$9,950','Cross-reference beneficial ownership via CTA database','Typology confirmed: CTR Evasion under 31 U.S.C. § 5324'],
+    rightMode:'investigation',
+  },
+  {
+    num:'04', label:'ESCALATE', icon:'📢', color:'#8B5CF6', bg:'rgba(139,92,246,0.15)',
+    law:'31 CFR § 1020.320 — SAR Filing Requirements',
+    desc:'Findings escalated to the BSA Officer within 24 hours. The BSA Officer reviews the analysis, the risk score, and the red flags, then makes the SAR determination. At 94/100 CRITICAL — SAR is mandatory.',
+    actions:['Complete the SAR Filing section in the Investigation Panel','Select violation category: Structuring (31 U.S.C. § 5324)','Add investigator notes with key findings summary','BSA Officer formally authorizes SAR filing'],
+    rightMode:'sar-form',
+  },
+  {
+    num:'05', label:'FILE SAR', icon:'📄', color:'#06B6D4', bg:'rgba(6,182,212,0.15)',
+    law:'FinCEN Form 111 — 30-day deadline from detection',
+    desc:'Click Generate SAR Draft. The system produces a pre-populated FinCEN Form 111 with all required fields. Filed via FinCEN BSA E-Filing System. Deadline: 30 calendar days from detection.',
+    actions:['Click "Generate SAR Draft" — FinCEN Form 111 pre-populated','Review and verify all fields before submission','File via FinCEN BSA E-Filing System (bsaefiling.fincen.treas.gov)','Retain SAR copy for 5 years — 31 CFR § 1010.430','Deadline: 30 calendar days from detection'],
+    rightMode:'sar-draft',
+    showSarBtn: true,
+  },
+  {
+    num:'06', label:'MONITOR & REVIEW', icon:'📡', color:'#10B981', bg:'rgba(16,185,129,0.15)',
+    law:'Continuing SARs — every 90 days if activity persists',
+    desc:'Post-filing, the firm is placed on enhanced monitoring. The risk profile is updated. If suspicious activity continues, a continuing SAR is filed every 90 days.',
+    actions:['Flag firm for 60-day Enhanced Monitoring cycle','Update customer risk tier in CDD system','Schedule 30-day review checkpoint','If pattern continues → Continuing SAR every 90 days','Annual KYC refresh escalated to EDD standard'],
+    rightMode:'monitoring',
+  },
+];
+
+let presStep = 0;
+
+function buildPresRight(step) {
+  const t = DEMO_TXN;
+  if (!t) return '<p style="color:white;padding:2rem">No demo transaction found.</p>';
+
+  if (step.rightMode === 'table') {
+    return `
+      <div style="margin-bottom:1rem">
+        <div class="section-title" style="margin-bottom:0.6rem"><span>🚨</span> Transaction Monitoring Feed — Suspicious Pattern Detected</div>
+        <div class="alert-banner" style="margin-bottom:1rem;display:flex">
+          <div class="alert-icon">🚨</div>
+          <div class="alert-text">
+            <strong>3 Critical Alerts Require Immediate Review</strong>
+            <p>AML engine detected high-confidence money laundering patterns. SAR filing deadline: 30 days from detection.</p>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Txn ID</th><th>Date</th><th>Payer (Firm)</th><th>Payee (Client)</th><th>Amount</th><th>Method</th><th>Patterns</th><th>Risk</th></tr></thead>
+            <tbody>
+              <tr style="background:#FFF5F5;border-left:4px solid #E53E3E">
+                <td><strong style="font-family:monospace;font-size:0.78rem">${t.id}</strong></td>
+                <td style="color:var(--muted);font-size:0.8rem">${t.date}</td>
+                <td style="font-weight:600">${t.firm}</td>
+                <td>${t.client}</td>
+                <td class="amount suspicious">$${Math.abs(t.amount).toLocaleString()}</td>
+                <td><span class="pattern-tag">${t.method}</span></td>
+                <td>${(t.patterns||[]).map(p=>`<span class="pattern-tag">${p}</span>`).join(' ')}</td>
+                <td><span class="risk-badge risk-critical">🔴 CRITICAL (${t.score})</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.78rem;color:var(--muted);margin-top:0.6rem;text-align:center">↑ This row triggered the CRITICAL alert — structuring pattern across 7 transactions in 5 days</p>
+      </div>`;
+  }
+
+  if (step.rightMode === 'transaction') {
+    return `
+      <div class="section-title" style="margin-bottom:1rem"><span>🔒</span> Transaction Frozen — Records Preserved</div>
+      <div style="background:#FFF5F5;border:2px solid #FC8181;border-radius:10px;padding:1.2rem;margin-bottom:1rem">
+        <div style="font-size:0.8rem;font-weight:700;color:var(--red);margin-bottom:0.8rem">🚨 FREEZE NOTICE — DO NOT CONTACT CUSTOMER</div>
+        <div class="detail-grid">
+          <div class="detail-item"><div class="detail-key">Status</div><div class="detail-val" style="color:var(--red)">🔒 FROZEN — Under Review</div></div>
+          <div class="detail-item"><div class="detail-key">Freeze Timestamp</div><div class="detail-val">${new Date().toLocaleString()}</div></div>
+          <div class="detail-item"><div class="detail-key">Payer (Firm)</div><div class="detail-val">${t.firm}</div></div>
+          <div class="detail-item"><div class="detail-key">Payee (Client)</div><div class="detail-val">${t.client}</div></div>
+          <div class="detail-item"><div class="detail-key">Amount at Risk</div><div class="detail-val" style="color:var(--red)">$${Math.abs(t.amount).toLocaleString()}</div></div>
+          <div class="detail-item"><div class="detail-key">Retention Deadline</div><div class="detail-val">5 years — 31 CFR § 1010.430</div></div>
+        </div>
+      </div>
+      <div style="background:#FFFAF0;border:1px solid #F6AD55;border-radius:8px;padding:1rem;font-size:0.82rem;color:#744210">
+        <strong>Tipping-Off Prohibition (31 U.S.C. § 5318(g)(2)):</strong> All personnel are prohibited from disclosing to the subject that a SAR has been or may be filed. Violation carries criminal penalties including imprisonment up to 5 years.
+      </div>`;
+  }
+
+  if (step.rightMode === 'investigation') {
+    return `
+      <div class="section-title" style="margin-bottom:1rem"><span>🧪</span> Investigation Panel — ${t.id}</div>
+      <div class="risk-meter" style="margin-bottom:1rem">
+        <div class="risk-meter-label">
+          <span class="risk-meter-title">AML Risk Score</span>
+          <span class="risk-meter-val" style="color:var(--red)">${t.score}/100 — CRITICAL</span>
+        </div>
+        <div class="risk-bar"><div class="risk-fill" style="width:${t.score}%;background:var(--red)"></div></div>
+      </div>
+      <div class="ai-analysis">
+        <div class="ai-header">
+          <span style="font-size:1rem">🤖</span>
+          <span class="ai-label">Pattern Analysis</span>
+          <span class="ai-confidence confidence-high">High Confidence — ${t.score}%</span>
+        </div>
+        <div class="ai-text">${t.aiAnalysis||''}</div>
+        <div class="ai-indicators">${(t.aiIndicators||[]).map(i=>`<span class="indicator">${i}</span>`).join('')}</div>
+      </div>
+      <div style="background:#FFF5F5;border:1px solid #FC8181;border-radius:8px;padding:0.9rem;margin-top:0.8rem">
+        <div style="font-size:0.78rem;font-weight:700;color:var(--red);margin-bottom:0.5rem">🚩 Red Flags</div>
+        ${(t.flags||[]).map(f=>`<div style="font-size:0.8rem;color:#742A2A;margin-bottom:3px">• ${f}</div>`).join('')}
+      </div>
+      <div class="timeline" style="margin-top:1rem">
+        <div class="timeline-title">📅 Transaction History — ${(t.txnHistory||[]).length} payments flagged</div>
+        ${(t.txnHistory||[]).map((h,i)=>`
+          <div class="timeline-item">
+            <div class="timeline-dot ${i===(t.txnHistory.length-1)?'alert':''}"></div>
+            <div><div class="timeline-text"><strong>$${Math.abs(h.amount).toLocaleString()}</strong> — ${h.note}</div><div class="timeline-time">${h.date}</div></div>
+          </div>`).join('')}
+      </div>`;
+  }
+
+  if (step.rightMode === 'sar-form') {
+    return `
+      <div class="section-title" style="margin-bottom:1rem"><span>📢</span> Escalation — SAR Filing Authorization</div>
+      <div class="sar-section" style="border:none;padding:0">
+        <div class="sar-title">📋 SAR Filing — <span style="color:var(--red)">MANDATORY (CRITICAL)</span></div>
+        <div class="sar-field">
+          <label>Filing Rationale (pre-populated by monitoring engine)</label>
+          <textarea rows="3" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:0.83rem;font-family:inherit;background:white;resize:vertical">${generateRationale(t)}</textarea>
+        </div>
+        <div class="sar-field">
+          <label>BSA Violation Category</label>
+          <select style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:0.83rem;background:white">
+            <option selected>Structuring (31 U.S.C. § 5324)</option>
+            <option>Money Laundering — Layering</option>
+            <option>Money Laundering — Integration</option>
+          </select>
+        </div>
+        <div class="sar-field">
+          <label>BSA Officer Authorization</label>
+          <input type="text" value="Authorized — Director of Finance & Compliance" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-size:0.83rem;background:white">
+        </div>
+        <div style="background:#F0FFF4;border:1px solid #68D391;border-radius:8px;padding:0.9rem;margin-top:0.8rem;font-size:0.82rem;color:#276749">
+          <strong>Filing Deadline:</strong> ${new Date(Date.now()+30*864e5).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})} — 30 days from detection per 31 CFR § 1020.320
+        </div>
+      </div>`;
+  }
+
+  if (step.rightMode === 'sar-draft') {
+    const now = new Date().toISOString().split('T')[0];
+    return `
+      <div class="section-title" style="margin-bottom:1rem"><span>📄</span> FinCEN SAR Draft — Form 111</div>
+      <pre class="sar-doc" style="font-size:0.74rem">════════════════════════════════════════════════════
+       SUSPICIOUS ACTIVITY REPORT (SAR) — DRAFT
+   FinCEN BSA E-Filing Form 111 | 31 CFR § 1020.320
+════════════════════════════════════════════════════
+
+FILING INSTITUTION
+  Name:        Anchor Financial Technologies, Inc.
+  Filing Date: ${now}
+  SAR Ref #:   SAR-2026-${t.id.split('-').pop()}
+
+PART I — SUBJECT INFORMATION
+  Firm (Payer):   ${t.firm}
+  Client (Payee): ${t.client}
+  Transaction ID: ${t.id}  |  Date: ${t.date}
+  Amount: $${Math.abs(t.amount).toLocaleString()}  |  Method: ${t.method}
+
+PART II — SUSPICIOUS ACTIVITY
+  Violation: Structuring (31 U.S.C. § 5324)
+  Patterns:  ${(t.patterns||[]).join(', ')}
+  Risk Score: ${t.score}/100 — CRITICAL
+
+PART III — NARRATIVE
+  ${generateRationale(t)}
+  ${t.aiAnalysis||''}
+
+════════════════════════════════════════════════════
+  ⚠️  DRAFT — File via FinCEN BSA E-Filing System
+      bsaefiling.fincen.treas.gov
+════════════════════════════════════════════════════</pre>
+      <div class="sar-stamp">⚠️ DRAFT — Must Be Filed via FinCEN BSA E-Filing System Within 30 Days</div>`;
+  }
+
+  if (step.rightMode === 'monitoring') {
+    return `
+      <div class="section-title" style="margin-bottom:1rem"><span>📡</span> Post-Filing: Enhanced Monitoring Active</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:1rem">
+        <div class="detail-item"><div class="detail-key">Monitoring Status</div><div class="detail-val" style="color:var(--orange)">🟠 Enhanced — 60 Days</div></div>
+        <div class="detail-item"><div class="detail-key">SAR Filed</div><div class="detail-val" style="color:var(--green)">✅ ${new Date().toLocaleDateString()}</div></div>
+        <div class="detail-item"><div class="detail-key">Next Review</div><div class="detail-val">${new Date(Date.now()+30*864e5).toLocaleDateString()}</div></div>
+        <div class="detail-item"><div class="detail-key">Continuing SAR Trigger</div><div class="detail-val">Every 90 days if active</div></div>
+        <div class="detail-item"><div class="detail-key">Customer Risk Tier</div><div class="detail-val" style="color:var(--red)">Escalated → HIGH</div></div>
+        <div class="detail-item"><div class="detail-key">KYC Standard</div><div class="detail-val">Escalated → EDD</div></div>
+      </div>
+      <div style="background:#F0FFF4;border:1px solid #68D391;border-radius:8px;padding:1rem;font-size:0.82rem;color:#276749">
+        <strong>Regulatory Compliance Summary:</strong> CTR threshold monitored ✓ · SAR filed within 30 days ✓ ·
+        Tipping-off avoided ✓ · 5-year records retained ✓ · Enhanced monitoring initiated ✓ · BSA Officer involved ✓
+      </div>`;
+  }
+  return '';
+}
+
+function renderPresStep() {
+  const step = PRES_STEPS[presStep];
+  document.getElementById('presStepsBar').innerHTML = PRES_STEPS.map((s,i) => `
+    <div class="pres-step-tab ${i===presStep?'active':i<presStep?'done':''}" onclick="presGoTo(${i})">
+      <span class="pres-step-num">Step ${s.num}</span>
+      ${i<presStep?'✓ ':''}${s.label}
+    </div>`).join('');
+
+  document.getElementById('presLeft').innerHTML = `
+    <div class="pres-step-header">
+      <div class="pres-step-circle" style="background:${step.bg};color:${step.color};font-size:1.4rem">${step.icon}</div>
+      <div>
+        <div class="pres-step-name">Step ${step.num}: ${step.label}</div>
+        <div class="pres-step-law">${step.law}</div>
+      </div>
+    </div>
+    <div class="pres-step-desc">${step.desc}</div>
+    <div class="pres-action-box">
+      <div class="pres-action-title">Actions at this step</div>
+      ${(step.actions||[]).map(a=>`<div class="pres-action-item">${a}</div>`).join('')}
+    </div>
+    ${step.warning?`<div class="pres-warning-box"><strong>⚠️ Warning:</strong> ${step.warning}</div>`:''}
+    ${step.showSarBtn?`<button class="pres-btn pres-btn-action" onclick="generateSARFromPres()" style="margin-top:0.5rem;width:100%">📄 Open Full SAR Modal</button>`:''}
+  `;
+
+  document.getElementById('presRight').innerHTML = buildPresRight(step);
+
+  const pct = ((presStep+1)/PRES_STEPS.length)*100;
+  document.getElementById('presProgressFill').style.width = pct+'%';
+  document.getElementById('presProgressText').textContent = `Step ${presStep+1} of ${PRES_STEPS.length}`;
+
+  document.getElementById('presBtnPrev').disabled = presStep===0;
+  document.getElementById('presBtnPrev').style.opacity = presStep===0?'0.3':'1';
+  const nb = document.getElementById('presBtnNext');
+  nb.textContent = presStep===PRES_STEPS.length-1?'✓ Complete':'Next →';
+  nb.disabled = false;
+}
+
+function generateSARFromPres() {
+  const t = DEMO_TXN;
+  if (!t) return;
+  const now = new Date().toISOString().split('T')[0];
+  document.getElementById('sarDocContent').textContent =
+`════════════════════════════════════════════════════
+       SUSPICIOUS ACTIVITY REPORT (SAR) — DRAFT
+   FinCEN BSA E-Filing Form 111 | 31 CFR § 1020.320
+════════════════════════════════════════════════════
+
+FILING INSTITUTION
+  Name:        Anchor Financial Technologies, Inc.
+  Filing Date: ${now}
+  SAR Ref #:   SAR-2026-${t.id.split('-').pop()}
+
+PART I — SUBJECT INFORMATION
+  Firm (Payer):   ${t.firm}
+  Client (Payee): ${t.client}
+  Transaction ID: ${t.id}  |  Date: ${t.date}
+  Amount: $${Math.abs(t.amount).toLocaleString()}  |  Method: ${t.method}
+
+PART II — SUSPICIOUS ACTIVITY
+  Violation: Structuring (31 U.S.C. § 5324)
+  Patterns:  ${(t.patterns||[]).join(', ')}
+  Risk Score: ${t.score}/100 — CRITICAL
+  Red Flags: ${(t.flags||[]).join(' | ')}
+
+PART III — NARRATIVE
+  ${generateRationale(t)}
+
+  ${t.aiAnalysis||''}
+
+PART IV — CONTACT INFORMATION
+  BSA Officer: Director of Finance & Compliance
+  Institution: Anchor Financial Technologies, Inc.
+  Address:     1501 Broadway, New York, NY 10036
+
+════════════════════════════════════════════════════
+  Filed under: 31 CFR § 1020.320  |  Deadline: 30 days
+  Retention:   5 years — 31 CFR § 1010.430
+════════════════════════════════════════════════════`;
+  document.getElementById('sarModal').classList.add('open');
+}
+
+function startPresMode() {
+  presStep = 0;
+  selectedTxn = DEMO_TXN;
+  renderPresStep();
+  document.getElementById('presOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePresMode() {
+  document.getElementById('presOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function presNav(dir) {
+  if (presStep+dir < 0) return;
+  if (presStep+dir >= PRES_STEPS.length) { closePresMode(); return; }
+  presStep += dir;
+  renderPresStep();
+}
+
+function presGoTo(i) { presStep=i; renderPresStep(); }
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.getElementById('sarModal').addEventListener('click', function(e) { if(e.target===this) closeModal(); });
+populateDropdowns();
+applyFilters();
+</script>
+
+</body></html>
